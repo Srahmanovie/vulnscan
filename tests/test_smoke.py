@@ -1,6 +1,6 @@
 """Minimal smoke tests — ensure the modules import and basic helpers work."""
 
-import vulnscan
+import vulscan as vulnscan
 import activescan
 
 
@@ -29,3 +29,19 @@ def test_query_mutation():
     out = activescan._mutate_query(url, "next", "https://evil.test")
     assert "next=https%3A%2F%2Fevil.test" in out
     assert "id=1" in out
+
+
+def test_wordpress_scan_requires_explicit_authorization():
+    import pytest
+
+    with pytest.raises(SystemExit) as exc:
+        vulnscan.scan("https://example.com", wordpress=True, authorized=False)
+    assert exc.value.code == 2
+
+
+def test_active_scan_requires_explicit_authorization():
+    import pytest
+
+    with pytest.raises(SystemExit) as exc:
+        vulnscan.scan("https://example.com", active=True, authorized=False)
+    assert exc.value.code == 2
