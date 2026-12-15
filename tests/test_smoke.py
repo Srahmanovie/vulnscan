@@ -45,3 +45,14 @@ def test_active_scan_requires_explicit_authorization():
     with pytest.raises(SystemExit) as exc:
         vulnscan.scan("https://example.com", active=True, authorized=False)
     assert exc.value.code == 2
+
+
+def test_query_mutation_preserves_duplicate_unrelated_parameters():
+    url = "https://example.com/app?id=1&id=2&page=2"
+    out = activescan._mutate_query(url, "next", "https://safe.example")
+    pairs = __import__("urllib.parse", fromlist=["parse_qsl"]).parse_qsl(
+        __import__("urllib.parse", fromlist=["urlsplit"]).urlsplit(out).query,
+        keep_blank_values=True,
+    )
+    assert pairs[:3] == [("id", "1"), ("id", "2"), ("page", "2")]
+    assert ("next", "https://safe.example") in pairs
