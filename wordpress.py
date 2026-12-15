@@ -12,7 +12,6 @@ Usage from vulnscan.py:
 """
 
 import json
-import os
 import subprocess
 import sys
 
