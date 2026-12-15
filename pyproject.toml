@@ -26,10 +26,10 @@ dependencies = [
 dev = ["ruff>=0.1", "pytest>=7.0"]
 
 [project.scripts]
-vulnscan = "vulnscan:main"
+vulnscan = "vulscan:main"
 
 [tool.setuptools]
-py-modules = ["vulnscan", "activescan"]
+py-modules = ["vulscan", "activescan", "wordpress"]
 
 [tool.ruff]
 line-length = 100
