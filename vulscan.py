@@ -66,9 +66,9 @@ def validate_public_target(hostname):
 
 class NoRedirectSession(requests.Session):
     """Requests session that never follows redirects automatically."""
-    def request(self, method, url, **kwargs):
-        kwargs.setdefault("allow_redirects", False)
-        return super().request(method, url, **kwargs)
+    def get(self, url, **kwargs):
+        kwargs["allow_redirects"] = False
+        return super().get(url, **kwargs)
 
 
 TIMEOUT = 8.0
