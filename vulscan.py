@@ -21,6 +21,7 @@ Active mode is noisy: the target server WILL log every request.
 
 import argparse
 import datetime
+import ipaddress
 import json
 import os
 import re
@@ -41,6 +42,33 @@ try:
     HAVE_CRYPTOGRAPHY = True
 except ImportError:
     HAVE_CRYPTOGRAPHY = False
+
+
+def validate_public_target(hostname):
+    """Reject targets resolving to non-global IP space; fail closed on DNS errors.
+
+    Hosted deployments must additionally enforce network-level egress policy
+    and pin validated addresses to connections to mitigate DNS rebinding.
+    """
+    try:
+        answers = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise ValueError(f"Could not resolve target hostname: {exc}") from exc
+
+    addresses = {ipaddress.ip_address(item[4][0].split("%", 1)[0]) for item in answers}
+    if not addresses:
+        raise ValueError("Target hostname did not resolve to an IP address")
+    blocked = sorted(str(address) for address in addresses if not address.is_global)
+    if blocked:
+        raise ValueError("Target resolves to non-public address space: " + ", ".join(blocked))
+    return addresses
+
+
+class NoRedirectSession(requests.Session):
+    """Requests session that never follows redirects automatically."""
+    def request(self, method, url, **kwargs):
+        kwargs.setdefault("allow_redirects", False)
+        return super().request(method, url, **kwargs)
 
 
 TIMEOUT = 8.0
@@ -446,9 +474,11 @@ def scan(target, active=False, authorized=False, timeout=TIMEOUT,
         print(f"Invalid URL: {target}", file=sys.stderr)
         sys.exit(2)
 
-    if active and not authorized:
-        print("Refusing active mode: --active requires --i-have-authorization",
-              file=sys.stderr)
+    if (active or bruteforce or verify or wordpress) and not authorized:
+        print("Refusing extended scan: active, verification, brute-force and WordPress scans require --i-have-authorization", file=sys.stderr)
+        sys.exit(2)
+    if (bruteforce or verify) and not active:
+        print("Refusing scan: --bruteforce and --verify require --active", file=sys.stderr)
         sys.exit(2)
 
     scheme = parsed.scheme
@@ -462,7 +492,13 @@ def scan(target, active=False, authorized=False, timeout=TIMEOUT,
     report.set_meta("started",
                     datetime.datetime.now(datetime.timezone.utc).isoformat())
 
-    session = requests.Session()
+    try:
+        validate_public_target(hostname)
+    except ValueError as e:
+        print(f"Refusing target: {e}", file=sys.stderr)
+        sys.exit(2)
+
+    session = NoRedirectSession()
     session.headers["User-Agent"] = USER_AGENT
 
     try:
@@ -543,7 +579,7 @@ def main():
                          "(XSS reflection, open redirect, LFI, SSRF hint)")
     ap.add_argument("--wordpress", action="store_true",
                     help="run WPScan when WordPress is detected "
-                         "(requires wpscan on PATH; WPSCAN_TOKEN env recommended)")
+                         "(requires --i-have-authorization, wpscan on PATH; WPSCAN_TOKEN env recommended)")
     ap.add_argument("--json", action="store_true",
                     help="emit JSON instead of human-readable text")
     ap.add_argument("--timeout", type=float, default=TIMEOUT,
