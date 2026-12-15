@@ -157,10 +157,13 @@ def brute_force(report, session, base_url, wordlist, timeout=8.0,
 
 def _mutate_query(url, param, value):
     parts = urlsplit(url)
-    q = dict(parse_qsl(parts.query, keep_blank_values=True))
-    q[param] = value
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    if any(key == param for key, _ in pairs):
+        pairs = [(key, value if key == param else item) for key, item in pairs]
+    else:
+        pairs.append((param, value))
     return urlunsplit((parts.scheme, parts.netloc, parts.path,
-                       urlencode(q), parts.fragment))
+                       urlencode(pairs), parts.fragment))
 
 
 def _candidate_reflecting_urls(session, url, timeout):
