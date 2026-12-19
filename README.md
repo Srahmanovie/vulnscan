@@ -21,6 +21,8 @@ Non-intrusive website hardening checker with **opt-in** active scanning for auth
 
 ### Active mode (`--active --i-have-authorization`)
 
+The CLI rejects hostnames that resolve to non-global IP ranges and does not automatically follow HTTP redirects. Hosted deployments must add network-level egress restrictions and DNS-rebinding-resistant connection pinning before exposing scan jobs to customers.
+
 | Check | Flag | Notes |
 |---|---|---|
 | `robots.txt` / `sitemap.xml` | `--active` | Reports `Disallow` lines |
@@ -52,7 +54,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e .
 ```
 
-Or as a script — just install the two dependencies and run `python vulnscan.py`:
+Or as a script — just install the two dependencies and run `python vulscan.py`:
 
 ```bash
 pip install -r requirements.txt
@@ -80,6 +82,10 @@ vulnscan https://client.example \
     --rate 0.5 --max-workers 4 \
     --json > report.json
 ```
+
+### WordPress scanning
+
+`--wordpress` invokes WPScan and therefore requires the same explicit `--i-have-authorization` acknowledgement as other extended scans.
 
 ### Wordlists
 

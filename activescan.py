@@ -12,7 +12,6 @@ This module does:
 It does NOT do exploitation, data extraction, or payload delivery.
 """
 
-import os
 import random
 import secrets
 import string
@@ -157,10 +156,13 @@ def brute_force(report, session, base_url, wordlist, timeout=8.0,
 
 def _mutate_query(url, param, value):
     parts = urlsplit(url)
-    q = dict(parse_qsl(parts.query, keep_blank_values=True))
-    q[param] = value
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    if any(key == param for key, _ in pairs):
+        pairs = [(key, value if key == param else item) for key, item in pairs]
+    else:
+        pairs.append((param, value))
     return urlunsplit((parts.scheme, parts.netloc, parts.path,
-                       urlencode(q), parts.fragment))
+                       urlencode(pairs), parts.fragment))
 
 
 def _candidate_reflecting_urls(session, url, timeout):
@@ -292,7 +294,7 @@ def verify_ssrf(report, session, url, timeout=8.0):
         # A 500 caused by fetching an unresolvable canary is a hint, not proof.
         if r.status_code in (500, 502, 504):
             report.add(section, "INFO", f"?{param}=",
-                       f"server errored on canary host (hint only, needs confirmation)")
+                       "server errored on canary host (hint only, needs confirmation)")
             found = True
 
     if not found:
