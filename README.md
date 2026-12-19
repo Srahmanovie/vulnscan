@@ -19,7 +19,9 @@ Non-intrusive website hardening checker with **opt-in** active scanning for auth
 | Info leakage | `Server`, `X-Powered-By`, `X-AspNet-Version`, `X-Generator` |
 | CMS fingerprints | WordPress, Drupal, Joomla, Shopify |
 
-### Active mode (`--active --i-have-authorization`)\n\nThe CLI rejects hostnames that resolve to non-global IP ranges and does not automatically follow HTTP redirects. Hosted deployments must add network-level egress restrictions and DNS-rebinding-resistant connection pinning before exposing scan jobs to customers.
+### Active mode (`--active --i-have-authorization`)
+
+The CLI rejects hostnames that resolve to non-global IP ranges and does not automatically follow HTTP redirects. Hosted deployments must add network-level egress restrictions and DNS-rebinding-resistant connection pinning before exposing scan jobs to customers.
 
 | Check | Flag | Notes |
 |---|---|---|
@@ -81,7 +83,11 @@ vulnscan https://client.example \
     --json > report.json
 ```
 
-### WordPress scanning\n\n`--wordpress` invokes WPScan and therefore requires the same explicit `--i-have-authorization` acknowledgement as other extended scans.\n\n### Wordlists
+### WordPress scanning
+
+`--wordpress` invokes WPScan and therefore requires the same explicit `--i-have-authorization` acknowledgement as other extended scans.
+
+### Wordlists
 
 For real engagements, use [SecLists](https://github.com/danielmiessler/SecLists). Useful starting points:
 
