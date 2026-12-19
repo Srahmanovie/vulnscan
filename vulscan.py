@@ -35,6 +35,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urljoin, urlparse
 
 import requests
+from safehttp import ScopedSession, TargetPolicyError
 
 try:
     from cryptography import x509
@@ -498,7 +499,11 @@ def scan(target, active=False, authorized=False, timeout=TIMEOUT,
         print(f"Refusing target: {e}", file=sys.stderr)
         sys.exit(2)
 
-    session = NoRedirectSession()
+    try:
+        session = ScopedSession(target)
+    except TargetPolicyError as e:
+        print(f"Refusing target: {e}", file=sys.stderr)
+        sys.exit(2)
     session.headers["User-Agent"] = USER_AGENT
 
     try:
