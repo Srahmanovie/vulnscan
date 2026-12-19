@@ -29,7 +29,7 @@ dev = ["ruff>=0.1", "pytest>=7.0"]
 vulnscan = "vulscan:main"
 
 [tool.setuptools]
-py-modules = ["vulscan", "activescan", "wordpress"]
+py-modules = ["vulscan", "activescan", "wordpress", "safehttp"]
 
 [tool.ruff]
 line-length = 100
