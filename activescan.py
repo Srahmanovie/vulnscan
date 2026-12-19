@@ -12,7 +12,6 @@ This module does:
 It does NOT do exploitation, data extraction, or payload delivery.
 """
 
-import os
 import random
 import secrets
 import string
@@ -295,7 +294,7 @@ def verify_ssrf(report, session, url, timeout=8.0):
         # A 500 caused by fetching an unresolvable canary is a hint, not proof.
         if r.status_code in (500, 502, 504):
             report.add(section, "INFO", f"?{param}=",
-                       f"server errored on canary host (hint only, needs confirmation)")
+                       "server errored on canary host (hint only, needs confirmation)")
             found = True
 
     if not found:
