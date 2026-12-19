@@ -56,3 +56,32 @@ def test_query_mutation_preserves_duplicate_unrelated_parameters():
     )
     assert pairs[:3] == [("id", "1"), ("id", "2"), ("page", "2")]
     assert ("next", "https://safe.example") in pairs
+
+
+def test_target_policy_rejects_non_http_and_credentials():
+    import pytest
+    import safehttp
+    with pytest.raises(safehttp.TargetPolicyError):
+        safehttp.canonical_origin("file:///etc/passwd")
+    with pytest.raises(safehttp.TargetPolicyError):
+        safehttp.canonical_origin("https://user:pass@example.com")
+
+
+def test_target_policy_blocks_cross_origin_before_request(monkeypatch):
+    import ipaddress
+    import pytest
+    import safehttp
+    monkeypatch.setattr(safehttp, "resolve_public",
+                        lambda host: {ipaddress.ip_address("93.184.216.34")})
+    session = safehttp.ScopedSession("https://example.com")
+    with pytest.raises(safehttp.TargetPolicyError):
+        session.get("https://other.example/path")
+
+
+def test_target_policy_rejects_private_dns(monkeypatch):
+    import pytest
+    import safehttp
+    monkeypatch.setattr(safehttp.socket, "getaddrinfo",
+                        lambda *a, **k: [(2, 1, 6, "", ("127.0.0.1", 0))])
+    with pytest.raises(safehttp.TargetPolicyError):
+        safehttp.resolve_public("rebind.example")
